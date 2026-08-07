@@ -1,12 +1,27 @@
 {
 	"$schema": "https://json.schemastore.org/package",
-	"name": "main",
+	"name": "ue5-clangd-database-win2wsl",
 	"version": "1.0.0",
 	"license": "MIT",
 	"author": "n9gc",
+	"description": "Turn clangd database producted by windows UBT into wsl version",
+	"keywords": [
+		"unreal engine",
+		"ue5",
+		"clangd",
+		"wsl"
+	],
 	"type": "module",
 	"exports": {
 		".": "./lib/index"
+	},
+	"bugs": {
+		"url": "https://github.com/n9gc/ue5-clangd-database-win2wsl/issues"
+	},
+	"homepage": "https://github.com/n9gc/ue5-clangd-database-win2wsl#readme",
+	"repository": {
+		"url": "git+https://github.com/n9gc/ue5-clangd-database-win2wsl",
+		"type": "git"
 	},
 	"scripts": {
 		"build:tsc": "tsc --outDir .",
@@ -16,6 +31,14 @@
 		"prepublishOnly": "pnpm run /^build:.*/",
 		"postpublish": "pnpm run /^clear:.*/"
 	},
+	"files": [
+		"*",
+		"!tsconfig.json",
+		"!**/*.ts",
+		"**/*.d.ts",
+		"!*.swp",
+		"!pnpm-lock.yaml"
+	],
 	"dependencies": {
 		"zod": "^4.0.0",
 		"@types/node": "latest"
