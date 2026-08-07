@@ -1,0 +1,66 @@
+{
+	"$schema": "https://json.schemastore.org/package",
+	"private": true,
+	"name": "root",
+	"description": "root",
+	"license": "MIT",
+	"author": "n9gc",
+	"repository": {
+		"url": "git+https://github.com/n9gc/ue5-clangd-database-win2linux",
+		"type": "git"
+	},
+	"type": "module",
+	"scripts": {
+		"prepare": "husky",
+		"cz": "czg",
+
+		"run-all": "pnpm -r --include-workspace-root run",
+
+		"fmt": "pnpm run-all --parallel /^fmt:.*/",
+		"fmt:js": "prettier -w . && eslint . --fix",
+
+		"lint": "pnpm run-all --parallel /^lint:.*/",
+		"lint:prettier": "prettier -c .",
+		"lint:eslint": "eslint .",
+
+		"test": "pnpm run-all /^test:.*/",
+		"test:ts": "tsc -b",
+
+		"dev": "pnpm run-all --parallel /^dev:.*/",
+		"build": "pnpm run-all /^build:.*/",
+		"clear": "pnpm run-all --parallel /^clear:.*/",
+
+		"ci": "pnpm build && pnpm test && pnpm clear && pnpm lint"
+	},
+	"engines": {
+		"node": ">=22.18.0"
+	},
+	"devDependencies": {
+		"husky": "^9.*.*",
+
+		"@commitlint/cli": "^20.*.*",
+		"czg": "latest",
+
+		"eslint": "^10.0.0",
+		"prettier": "latest",
+
+		"tape": "latest",
+		"colortape": "latest",
+
+		"rimraf": "latest",
+		"make-dir-cli": "latest",
+		"tsx": "latest",
+		"tinyglobby": "latest",
+		"esbuild": "latest",
+		"typescript": "^6.0.0"
+	},
+	"prettier": {
+		"printWidth": 200,
+		"tabWidth": 4,
+		"useTabs": true,
+		"semi": true,
+		"singleQuote": true,
+		"jsxSingleQuote": false,
+		"trailingComma": "all"
+	}
+}
