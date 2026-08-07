@@ -1,0 +1,23 @@
+{
+	"$schema": "https://json.schemastore.org/package",
+	"name": "main",
+	"version": "1.0.0",
+	"license": "MIT",
+	"author": "n9gc",
+	"type": "module",
+	"exports": {
+		".": "./lib/index"
+	},
+	"scripts": {
+		"build:tsc": "tsc --outDir .",
+
+		"clear:tsc": "rimraf -g -- **/*.{d.ts,js} tsconfig.tsbuildinfo",
+
+		"prepublishOnly": "pnpm run /^build:.*/",
+		"postpublish": "pnpm run /^clear:.*/"
+	},
+	"dependencies": {
+		"zod": "^4.0.0",
+		"@types/node": "latest"
+	}
+}
