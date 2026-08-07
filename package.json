@@ -6,7 +6,7 @@
 	"license": "MIT",
 	"author": "n9gc",
 	"repository": {
-		"url": "git+https://github.com/n9gc/ue5-clangd-database-win2linux",
+		"url": "git+https://github.com/n9gc/ue5-clangd-database-win2wsl",
 		"type": "git"
 	},
 	"type": "module",
