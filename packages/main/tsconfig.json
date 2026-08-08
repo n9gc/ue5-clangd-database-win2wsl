@@ -11,5 +11,5 @@
 		"emitDeclarationOnly": false,
 		"erasableSyntaxOnly": true
 	},
-	"include": ["**/*.ts"]
+	"include": ["**/*.ts", "package.json"]
 }

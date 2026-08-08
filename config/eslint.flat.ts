@@ -34,6 +34,7 @@ const config: ConfigArray = defineConfig(
 			'security/detect-object-injection': 'off',
 			'unicorn/no-array-reduce': 'off',
 			'unicorn/no-computed-property-existence-check': 'off',
+			'unicorn/prefer-await': 'off',
 		},
 	},
 	includeIgnoreFile(pathTo('../.gitignore')),

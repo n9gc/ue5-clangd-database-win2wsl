@@ -40,7 +40,11 @@
 		"!pnpm-lock.yaml"
 	],
 	"dependencies": {
+		"@oclif/core": "^4.11.4",
 		"zod": "^4.0.0",
 		"@types/node": "latest"
+	},
+	"bin": {
+		"ue5-clangd-wsl": "./bin/run.js"
 	}
 }

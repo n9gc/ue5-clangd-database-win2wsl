@@ -66,16 +66,18 @@ export function ubtGenerate(
 	projectFile: string,
 	projectName: string,
 ) {
+	const cmdCommand = [
+		cmdPath(path.join(ueFolder, 'Engine/Build/BatchFiles/Build.bat')),
+		`${projectName}Editor`,
+		'Win64',
+		'Development',
+		`-Project=${cmdPath(projectFile)}`,
+		'-mode=GenerateClangDatabase',
+	].join(' ');
+	console.log(cmdCommand);
 	const result = spawnSync('cmd.exe', [
 		'/c',
-		[
-			cmdPath(path.join(ueFolder, 'Engine/Build/BatchFiles/Build.bat')),
-			`${projectName}Editor`,
-			'Win64',
-			'Development',
-			`-Project=${cmdPath(projectFile)}`,
-			'-mode=GenerateClangDatabase',
-		].join(' '),
+		cmdCommand,
 	], { stdio: 'inherit' });
 	if (result.error || result.stderr?.toString()) {
 		throw new Error(`UBT Error: ${result.error}\n${result.stderr?.toString()}`);
@@ -85,18 +87,18 @@ export function ubtGenerate(
 /**用于产生新的 rsp 文件路径 */
 export class RspRenamer {
 	/**游戏项目对应缓存目录 */
-	protected readonly projectCache: string;
+	protected readonly projectCache?: string;
 	/**游戏项目根目录 */
 	protected readonly projectRoot: string;
 	constructor(
 		/**游戏项目根目录 */
 		projectRoot: string,
 		/**缓存根目录 */
-		cacheRoot: string,
+		cacheRoot?: string,
 	) {
 		this.projectRoot = projectRoot;
 		const relative = path.relative('/mnt/c', projectRoot);
-		this.projectCache = path.join(cacheRoot, relative);
+		this.projectCache = cacheRoot && path.join(cacheRoot, relative);
 	}
 	/**
 	 * 产生新的 rsp 文件路径
@@ -105,7 +107,7 @@ export class RspRenamer {
 	 */
 	rename(winRsp: string): string {
 		const relative = path.relative(this.projectRoot, winRsp);
-		if (`/${relative}/`.includes('/../')) {
+		if (`/${relative}/`.includes('/../') || !this.projectCache) {
 			return `${winRsp}.wsl${path.extname(winRsp)}`;
 		}
 		return path.join(this.projectCache, relative);
@@ -117,9 +119,14 @@ export class RspRenamer {
  * 深入替换并且生成到 wsl 文件系统的文件夹里
  * @param line 任何一行可能带有 `@"rsp"` 内容或者任何路径的文本
  * @param renamer 用于获得新 rsp 名称
+ * @param fatal 用于报错的函数
  * @returns 将其中 rsp 文件替换为翻译后的 rsp 文件，路径也处理好的文本
  */
-export async function unfoldRsp(line: string, renamer: RspRenamer): Promise<string> {
+export async function unfoldRsp(
+	line: string,
+	renamer: RspRenamer,
+	fatal: (info: string, cause?: unknown) => never,
+): Promise<string> {
 	line = wslPath(line);
 	const rspFiles: Readonly<Record<'winRsp' | 'wslRsp', string>>[] = [];
 	line = line.replaceAll(/@"([^"]*)"/g, (_, winRsp) => {
@@ -129,16 +136,19 @@ export async function unfoldRsp(line: string, renamer: RspRenamer): Promise<stri
 	});
 	await Promise.all(
 		rspFiles.map(async ({ winRsp, wslRsp }) => {
-			const winRspContent = await fsp.readFile(winRsp);
+			const winRspContent = await fsp.readFile(winRsp)
+				.catch(error => fatal(`Cannot read rsp file ${winRsp}`, error));
 			const wslRspLines = await Promise.all(
 				winRspContent
 					.toString()
 					.split('\n')
-					.map(line => unfoldRsp(line, renamer)),
+					.map(line => unfoldRsp(line, renamer, fatal)),
 			);
 			const wslRspContent = wslRspLines.join('\n');
-			await fsp.mkdir(path.dirname(wslRsp), { recursive: true });
-			await fsp.writeFile(wslRsp, wslRspContent);
+			await fsp.mkdir(path.dirname(wslRsp), { recursive: true })
+				.catch(error => fatal(`Cannot make dir for rsp file ${wslRsp}`, error));
+			await fsp.writeFile(wslRsp, wslRspContent)
+				.catch(error => fatal(`Cannot write to rsp file ${wslRsp}`, error));
 		}),
 	);
 	return line;
