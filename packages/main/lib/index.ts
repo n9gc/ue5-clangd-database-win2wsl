@@ -6,61 +6,9 @@
  */
 declare module './index.ts';
 
-import { spawnSync } from 'node:child_process';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
-import * as z from 'zod';
-
-function repPath<T extends string | undefined>(path: T): T;
-function repPath(path: string | undefined): string | undefined {
-	if (!path) return path;
-	return path.replaceAll(
-		/([A-Z]):[/\\]/g,
-		(_, disk: string) => `/mnt/${disk.toLowerCase()}/`,
-	);
-}
-
-function toWinPath(path: string) {
-	return path.replaceAll(
-		/^\/mnt\/([a-z])\//g,
-		(_, disk: string) => `${disk.toUpperCase()}:/`,
-	);
-}
-
-async function unfoldRsp(line: string): Promise<string> {
-	line = repPath(line);
-	const rspFiles: Readonly<Record<'winRsp' | 'wslRsp', string>>[] = [];
-	line = line.replaceAll(/@"([^"]*)"/g, (_, winRsp) => {
-		const wslRsp = `${winRsp}.wsl${path.extname(winRsp)}`;
-		rspFiles.push({ winRsp, wslRsp });
-		return `@"${wslRsp}"`;
-	});
-	await Promise.all(
-		rspFiles.map(async ({ winRsp, wslRsp }) => {
-			const winRspContent = await fsp.readFile(winRsp);
-			const wslRspLines = await Promise.all(
-				winRspContent
-					.toString()
-					.split('\n')
-					.map(line => unfoldRsp(line)),
-			);
-			const wslRspContent = wslRspLines.join('\n');
-			await fsp.writeFile(wslRsp, wslRspContent);
-		}),
-	);
-	return line;
-}
-
-const Commands = z
-	.object({
-		file: z.string().optional(),
-		command: z.string().optional(),
-		directory: z.string().optional(),
-		output: z.string().optional(),
-	})
-	.readonly()
-	.array()
-	.readonly();
+import { Commands, RspRenamer, ubtGenerate, unfoldRsp, wslPath } from './utilities.ts';
 
 const ueFolder = process.argv.at(2);
 if (!ueFolder) throw new Error('No ue folder');
@@ -70,36 +18,21 @@ const projectFile = process.argv.at(3);
 if (!projectFile) throw new Error('No project file');
 console.log(`project file: ${projectFile}`);
 const projectName = path.basename(projectFile, path.extname(projectFile));
+const projectRoot = path.dirname(projectFile);
 
-const cmdCommand = [
-	toWinPath(path.join(ueFolder, 'Engine/Build/BatchFiles/Build.bat'))
-		.replaceAll('/', '\\')
-		.replaceAll(' ', '^ '),
-	`${projectName}Editor`,
-	'Win64',
-	'Development',
-	`-Project=${toWinPath(projectFile)
-		.replaceAll('/', '\\')
-		.replaceAll(' ', '^ ')}`,
-	'-mode=GenerateClangDatabase',
-].join(' ');
-
-console.log(cmdCommand);
-
-spawnSync('cmd.exe', [
-	'/c',
-	cmdCommand,
-], { stdio: 'inherit' });
-
+ubtGenerate(ueFolder, projectFile, projectName);
 const fileName = path.join(ueFolder, 'compile_commands.json');
 const fileContent = await fsp.readFile(fileName);
 const winCommands = Commands.parse(JSON.parse(fileContent.toString()));
+const cacheFolder = '/home/eosellmay/project/temp/ue5';
+await fsp.mkdir(cacheFolder, { recursive: true });
+const renamer = new RspRenamer(projectRoot, cacheFolder);
 const processes = Promise.all(
 	winCommands.map(async ({ file, command, directory, output }) => {
-		file = repPath(file);
-		directory = repPath(directory);
-		output = repPath(output);
-		command &&= await unfoldRsp(command);
+		file &&= wslPath(file);
+		directory &&= wslPath(directory);
+		output &&= wslPath(output);
+		command &&= await unfoldRsp(command, renamer);
 		return {
 			file,
 			directory,
