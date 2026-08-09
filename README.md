@@ -1,7 +1,7 @@
 # 把 ue5 生成的 clangd 数据库从 Windows 迁移到 WSL 格式
 
 > [!IMPORTANT]
-> 在使用本仓库之前，先试试 `ln -s /mnt/c/<clangd在windows的路径> /usr/bin/clangd` 能不能解决你的问题
+> 在使用本仓库之前，先试试 `ln -s /mnt/c/<clangd在windows的路径> /usr/bin/clangd` 并且添加 `--compile-commands-dir=.` 选项，看看能不能解决你的问题
 
 ## 为什么有这个仓库
 
